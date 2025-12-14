@@ -1,0 +1,106 @@
+import { useState } from "react";
+
+import Player from "./components/Player.jsx";
+import GameBoard from "./components/GameBoard.jsx";
+import Log from "./components/Log.jsx";
+import GameOver from "./components/GameOver.jsx";
+import { WINNING_COMBINATIONS } from "./winning-combionations.js";
+
+const PLAYER = {
+	X: "Player 1",
+	O: "Player 2",
+};
+
+const INITIAL_GAME_BOARD = [
+	[null, null, null],
+	[null, null, null],
+	[null, null, null],
+];
+
+function derivedActivePlayer(gameTurns) {
+	let currentPlayer = "X";
+
+	if (gameTurns.length > 0 && gameTurns[0].player === "X") {
+		currentPlayer = "O";
+	}
+
+	return currentPlayer;
+}
+
+function deriveGameBoard(gameTurns) {
+	let gameBoard = [...INITIAL_GAME_BOARD.map((array) => [...array])];
+
+	for (const turn of gameTurns) {
+		const { square, player } = turn;
+		const { row, col } = square;
+
+		gameBoard[row][col] = player;
+	}
+
+	return gameBoard;
+}
+
+function deriveWinner(gameBoard, players) {
+	let winner;
+
+	for (const combionations of WINNING_COMBINATIONS) {
+		const firstSquareSymbol = gameBoard[combionations[0].row][combionations[0].column];
+		const secondSquareSymbol = gameBoard[combionations[1].row][combionations[1].column];
+		const thirdSquareSymbol = gameBoard[combionations[2].row][combionations[2].column];
+
+		if (firstSquareSymbol && firstSquareSymbol === secondSquareSymbol && firstSquareSymbol === thirdSquareSymbol) {
+			winner = players[firstSquareSymbol];
+		}
+	}
+
+	return winner;
+}
+
+function App() {
+	const [players, setPlayers] = useState(PLAYER);
+	const [gameTurns, setGameTurns] = useState([]);
+
+	const activePlayer = derivedActivePlayer(gameTurns);
+	const gameBoard = deriveGameBoard(gameTurns);
+	const winner = deriveWinner(gameBoard, players);
+	const hasDraw = gameTurns.length === 9 && !winner;
+
+	function handleSelectSquare(rowIndex, colIndex) {
+		setGameTurns((prevTurns) => {
+			const currentPlayer = derivedActivePlayer(prevTurns);
+
+			const updateTurns = [{ square: { row: rowIndex, col: colIndex }, player: currentPlayer }, ...prevTurns];
+
+			return updateTurns;
+		});
+	}
+
+	function handleRestart() {
+		setGameTurns([]);
+	}
+
+	function handlePlayerNameChange(symbol, newName) {
+		setPlayers((prevPlayers) => {
+			return {
+				...prevPlayers,
+				[symbol]: newName,
+			};
+		});
+	}
+
+	return (
+		<main>
+			<div id="game-container">
+				<ol id="players" className="highlight-player">
+					<Player initialName={PLAYER.X} symbol="X" isActive={activePlayer === "X"} onChangeName={handlePlayerNameChange} />
+					<Player initialName={PLAYER.O} symbol="O" isActive={activePlayer === "O"} onChangeName={handlePlayerNameChange} />
+				</ol>
+				{(winner || hasDraw) && <GameOver winner={winner} onRestart={handleRestart} />}
+				<GameBoard onSelectSquare={handleSelectSquare} board={gameBoard} />
+			</div>
+			<Log turns={gameTurns} />
+		</main>
+	);
+}
+
+export default App;
